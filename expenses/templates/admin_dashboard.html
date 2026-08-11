@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Pending Requests (Action Required)</h3>
+<table class="table table-warning table-bordered">
+    <thead><tr><th>User</th><th>Expense</th><th>Customer</th><th>Amount</th><th>Category</th><th>Action</th></tr></thead>
+    <tbody>
+        {% for exp in pending_requests %}
+        <tr>
+            <td>{{ exp.user.username }}</td>
+            <td>{{ exp.expense_name }}</td>
+            <td>{{ exp.customer_name }}</td>
+            <td>${{ exp.amount }}</td>
+            <td>{{ exp.get_category_display }}</td>
+            <td>
+                <form method="post" style="display:inline-block;">
+                    {% csrf_token %}
+                    <input type="hidden" name="expense_id" value="{{ exp.id }}">
+                    <input type="text" name="remarks" placeholder="Remarks" class="form-control form-control-sm d-inline w-50">
+                    <button type="submit" name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+                    <button type="submit" name="action" value="deny" class="btn btn-sm btn-danger">Deny</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center">No pending requests.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<hr>
+<h3>All Requests</h3>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+            <option value="denied" {% if status_filter == 'denied' %}selected{% endif %}>Denied</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="category" class="form-select">
+            <option value="">All Categories</option>
+            <option value="operational" {% if category_filter == 'operational' %}selected{% endif %}>Operational</option>
+            <option value="business" {% if category_filter == 'business' %}selected{% endif %}>Business</option>
+            <option value="miscellaneous" {% if category_filter == 'miscellaneous' %}selected{% endif %}>Miscellaneous</option>
+        </select>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Filter</button></div>
+</form>
+
+<table class="table table-striped table-bordered">
+    <thead><tr><th>User</th><th>Expense</th><th>Amount</th><th>Category</th><th>Status</th><th>Date</th><th>Remarks</th></tr></thead>
+    <tbody>
+        {% for exp in all_requests %}
+        <tr>
+            <td>{{ exp.user.username }}</td>
+            <td>{{ exp.expense_name }}</td>
+            <td>${{ exp.amount }}</td>
+            <td>{{ exp.get_category_display }}</td>
+            <td><span class="badge bg-{% if exp.status == 'approved' %}success{% elif exp.status == 'denied' %}danger{% else %}warning{% endif %}">{{ exp.get_status_display }}</span></td>
+            <td>{{ exp.submission_date|date:"M d, Y H:i" }}</td>
+            <td>{{ exp.admin_remarks|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center">No requests found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
